@@ -1,0 +1,8 @@
+{
+  "application": "CloudFront Lab 12",
+  "origin": "PRIMARY_ORIGIN",
+  "role": "primary",
+  "version": "1.0",
+  "status": "healthy",
+  "message": "Served from primary S3 origin"
+}

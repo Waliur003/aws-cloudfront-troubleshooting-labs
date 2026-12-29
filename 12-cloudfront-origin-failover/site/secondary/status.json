@@ -1,0 +1,8 @@
+{
+  "application": "CloudFront Lab 12",
+  "origin": "SECONDARY_ORIGIN",
+  "role": "backup",
+  "version": "1.0",
+  "status": "standby",
+  "message": "Served from secondary S3 origin after failover"
+}
