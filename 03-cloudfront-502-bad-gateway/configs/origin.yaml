@@ -1,0 +1,150 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFront 502 troubleshooting lab origin
+
+Parameters:
+  AmiId:
+    Type: AWS::EC2::Image::Id
+
+  AvailabilityZone:
+    Type: AWS::EC2::AvailabilityZone::Name
+
+  MyCidr:
+    Type: String
+
+  CloudFrontPrefixList:
+    Type: String
+
+Resources:
+
+  LabVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.52.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: cf-502-vpc
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref LabVPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref LabVPC
+      CidrBlock: 10.52.1.0/24
+      AvailabilityZone: !Ref AvailabilityZone
+      MapPublicIpOnLaunch: true
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref LabVPC
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  RouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+
+  OriginSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow CloudFront and lab operator
+      VpcId: !Ref LabVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourcePrefixListId: !Ref CloudFrontPrefixList
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          CidrIp: !Ref MyCidr
+
+  OriginInstance:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - PublicRoute
+      - RouteAssociation
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: t3.micro
+      SubnetId: !Ref PublicSubnet
+      SecurityGroupIds:
+        - !Ref OriginSecurityGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      Tags:
+        - Key: Name
+          Value: cf-502-nginx-origin
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -euxo pipefail
+
+          dnf install -y nginx
+
+          mkdir -p /var/www/cf502
+
+          cat > /var/www/cf502/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html>
+          <head><title>CloudFront Lab 03</title></head>
+          <body>
+              <h1>CloudFront 502 Troubleshooting Lab</h1>
+              <p>Nginx origin is healthy.</p>
+          </body>
+          </html>
+          HTML
+
+          cat > /etc/nginx/conf.d/cf502.conf <<'NGINX'
+          server {
+              listen 8080 default_server;
+              server_name _;
+              root /var/www/cf502;
+              index index.html;
+
+              location = /health {
+                  default_type text/plain;
+                  return 200 "HEALTHY\n";
+              }
+          }
+          NGINX
+
+          restorecon -Rv /var/www/cf502 || true
+          nginx -t
+          systemctl enable --now nginx
+          curl -fsS http://localhost:8080/health
+
+Outputs:
+  InstanceId:
+    Value: !Ref OriginInstance
+
+  PublicDNS:
+    Value: !GetAtt OriginInstance.PublicDnsName
+
+  PublicIP:
+    Value: !GetAtt OriginInstance.PublicIp
+
+  SecurityGroupId:
+    Value: !Ref OriginSecurityGroup
+
+  VpcId:
+    Value: !Ref LabVPC
