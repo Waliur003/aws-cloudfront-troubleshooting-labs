@@ -1,0 +1,4 @@
+CloudFront Lab 11
+
+Origin: DEFAULT_ORIGIN
+Status: HEALTHY

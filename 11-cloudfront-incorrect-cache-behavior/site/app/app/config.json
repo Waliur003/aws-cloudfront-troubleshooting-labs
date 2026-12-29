@@ -1,0 +1,7 @@
+{
+  "application": "CloudFront Lab 11",
+  "origin": "APP_ORIGIN",
+  "environment": "production-simulation",
+  "feature_enabled": true,
+  "message": "CORRECT APPLICATION CONFIGURATION"
+}

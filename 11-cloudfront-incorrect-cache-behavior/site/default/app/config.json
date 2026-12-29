@@ -1,0 +1,7 @@
+{
+  "application": "CloudFront Lab 11",
+  "origin": "DEFAULT_ORIGIN",
+  "environment": "incorrect-routing-demo",
+  "feature_enabled": false,
+  "message": "WRONG ORIGIN - APPLICATION CONFIGURATION"
+}
