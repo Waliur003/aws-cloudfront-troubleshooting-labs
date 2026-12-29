@@ -1,0 +1,29 @@
+Incident: INC-CF-001
+Scenario: CloudFront 403 AccessDenied
+
+Architecture:
+CloudFront -> OAC -> Private S3 bucket
+
+Healthy baseline:
+CloudFront returned HTTP 200.
+
+Fault:
+Removed lab S3 bucket policy.
+
+Observed behavior:
+CloudFront returned HTTP 403 AccessDenied
+for an existing S3 object.
+
+Root Cause:
+Missing s3:GetObject authorization for the
+CloudFront service principal and distribution.
+
+Remediation:
+Restored least-privilege S3 bucket policy.
+
+Verification:
+HTTP 200 -> HTTP 403 -> HTTP 200.
+
+Security:
+S3 Block Public Access remained enabled.
+No public S3 access was granted.
