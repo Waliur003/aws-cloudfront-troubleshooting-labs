@@ -1,0 +1,8 @@
+CloudFront Lab 10 - Private Customer Report
+
+Customer: Demo Customer
+Report ID: DEMO-010
+Classification: Synthetic Lab Data
+
+This report must be accessible only through
+a valid CloudFront signed URL.
