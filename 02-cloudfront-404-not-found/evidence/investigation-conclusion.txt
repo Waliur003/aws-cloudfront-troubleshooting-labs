@@ -1,0 +1,39 @@
+Incident: INC-CF-002
+Scenario: CloudFront 404 Not Found
+
+Architecture:
+CloudFront -> OAC -> Private S3
+
+Healthy Baseline:
+index.html and about.html returned HTTP 200.
+
+Fault:
+products.html was not deployed to the S3 origin.
+
+Observed Behavior:
+CloudFront returned HTTP 404 Not Found.
+
+Investigation:
+Verified CloudFront distribution.
+Verified OAC signing.
+Verified S3 origin path.
+Verified S3 bucket policy.
+Verified object listing.
+Confirmed products.html was missing.
+
+Root Cause:
+Missing S3 object key.
+
+Remediation:
+Uploaded products.html to the correct S3 location.
+
+Cache Investigation:
+Reviewed CloudFront error caching and invalidated
+/products.html after restoring the object.
+
+Verification:
+HTTP 200 -> HTTP 404 -> HTTP 200.
+
+Security:
+S3 Block Public Access remained enabled.
+No anonymous public S3 access granted.
